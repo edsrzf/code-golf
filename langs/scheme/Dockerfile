@@ -15,14 +15,25 @@ RUN ./configure      \
 
 RUN strip /usr/bin/scheme
 
-FROM codegolf/lang-base
+FROM codegolf/lang-base AS amd64
+
+COPY --from=0 /lib/ld-musl-x86_64.so.1 /lib/
+COPY --from=0 /boot/ta6le/petite.boot  \
+              /boot/ta6le/scheme.boot  /boot/ta6le/
+
+FROM codegolf/lang-base AS arm64
+
+COPY --from=0 /lib/ld-musl-aarch64.so.1 /lib/
+COPY --from=0 /boot/tarm64le/petite.boot  \
+              /boot/tarm64le/scheme.boot  /boot/tarm64le/
+
+ARG TARGETARCH
+
+FROM ${TARGETARCH}
 
 COPY --from=0 /bin/cat /bin/sh         /bin/
 COPY --from=0 /boot/pb/petite.boot     \
               /boot/pb/scheme.boot     /boot/pb/
-COPY --from=0 /boot/ta6le/petite.boot  \
-              /boot/ta6le/scheme.boot  /boot/ta6le/
-COPY --from=0 /lib/ld-musl-x86_64.so.1 /lib/
 COPY --from=0 /usr/bin/scheme          /usr/bin/
 
 COPY /schemewrapper /usr/bin/

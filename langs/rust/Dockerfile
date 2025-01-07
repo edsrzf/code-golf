@@ -17,12 +17,33 @@ RUN find . -name '*.?san.a' -delete
 # Strip the giant rust libs.
 RUN strip lib/*.so
 
-FROM codegolf/lang-base
+FROM codegolf/lang-base AS amd64
 
 ARG VER
 
-COPY --from=0 /bin/sh                         /bin/
 COPY --from=0 /lib/ld-musl-x86_64.so.1        /lib/
+
+COPY --from=0 /usr/local/rustup/toolchains/$VER-x86_64-unknown-linux-musl/bin \
+              /usr/local/rustup/toolchains/$VER-x86_64-unknown-linux-musl/bin
+COPY --from=0 /usr/local/rustup/toolchains/$VER-x86_64-unknown-linux-musl/lib \
+              /usr/local/rustup/toolchains/$VER-x86_64-unknown-linux-musl/lib
+
+FROM codegolf/lang-base AS arm64
+
+ARG VER
+
+COPY --from=0 /lib/ld-musl-aarch64.so.1 /lib/
+
+COPY --from=0 /usr/local/rustup/toolchains/$VER-aarch64-unknown-linux-musl/bin \
+              /usr/local/rustup/toolchains/$VER-aarch64-unknown-linux-musl/bin
+COPY --from=0 /usr/local/rustup/toolchains/$VER-aarch64-unknown-linux-musl/lib \
+              /usr/local/rustup/toolchains/$VER-aarch64-unknown-linux-musl/lib
+
+ARG TARGETARCH
+
+FROM ${TARGETARCH}
+
+COPY --from=0 /bin/sh                         /bin/
 COPY --from=0 /usr/bin/ld                     /usr/bin/
 COPY --from=0 /usr/lib/libbfd-2.43.1.so       \
               /usr/lib/libctf.so.0            \
@@ -33,11 +54,6 @@ COPY --from=0 /usr/lib/libbfd-2.43.1.so       \
               /usr/lib/libzstd.so.1           /usr/lib/
 COPY --from=0 /usr/local/cargo                /usr/local/cargo
 COPY --from=0 /usr/local/rustup/settings.toml /usr/local/rustup/
-
-COPY --from=0 /usr/local/rustup/toolchains/$VER-x86_64-unknown-linux-musl/bin \
-              /usr/local/rustup/toolchains/$VER-x86_64-unknown-linux-musl/bin
-COPY --from=0 /usr/local/rustup/toolchains/$VER-x86_64-unknown-linux-musl/lib \
-              /usr/local/rustup/toolchains/$VER-x86_64-unknown-linux-musl/lib
 
 COPY rust /usr/bin/
 
